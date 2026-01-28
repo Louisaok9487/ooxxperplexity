@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ooxx Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .game-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .turn {
+            font-size: 1.1em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .turn span {
+            font-size: 1.3em;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: #f0f0f0;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 15px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            border: none;
+            background: white;
+            border-radius: 10px;
+            font-size: 3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .cell:disabled {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #667eea;
+        }
+
+        .cell.o {
+            color: #764ba2;
+        }
+
+        .message {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 30px;
+            color: #764ba2;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-reset {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.95em;
+            color: #555;
+            margin-top: 20px;
+        }
+
+        .stats-item {
+            margin: 8px 0;
+        }
+
+        .stats-item strong {
+            color: #333;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .cell {
+                font-size: 2em;
+            }
+
+            .message {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Ooxx Game</h1>
+        
+        <div class="game-info">
+            <div class="turn">Current Turn: <span id="currentPlayer">X</span></div>
+            <div class="message" id="message"></div>
+        </div>
+
+        <div class="board" id="board">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-reset" id="resetBtn">Reset Game</button>
+        </div>
+
+        <div class="stats">
+            <div class="stats-item">Games Played: <strong id="gamesPlayed">0</strong></div>
+            <div class="stats-item">Player X Wins: <strong id="xWins">0</strong></div>
+            <div class="stats-item">Player O Wins: <strong id="oWins">0</strong></div>
+            <div class="stats-item">Draws: <strong id="draws">0</strong></div>
+        </div>
+    </div>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const resetBtn = document.getElementById('resetBtn');
+        const messageDisplay = document.getElementById('message');
+        const currentPlayerDisplay = document.getElementById('currentPlayer');
+        const gamesPlayedDisplay = document.getElementById('gamesPlayed');
+        const xWinsDisplay = document.getElementById('xWins');
+        const oWinsDisplay = document.getElementById('oWins');
+        const drawsDisplay = document.getElementById('draws');
+
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let stats = {
+            gamesPlayed: 0,
+            xWins: 0,
+            oWins: 0,
+            draws: 0
+        };
+
+        const winPatterns = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        function checkWinner() {
+            for (let pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    return gameBoard[a];
+                }
+            }
+            return null;
+        }
+
+        function checkDraw() {
+            return gameBoard.every(cell => cell !== '');
+        }
+
+        function updateDisplay() {
+            cells.forEach((cell, index) => {
+                cell.textContent = gameBoard[index];
+                if (gameBoard[index] === 'X') {
+                    cell.classList.add('x');
+                    cell.classList.remove('o');
+                } else if (gameBoard[index] === 'O') {
+                    cell.classList.add('o');
+                    cell.classList.remove('x');
+                } else {
+                    cell.classList.remove('x', 'o');
+                }
+            });
+            currentPlayerDisplay.textContent = currentPlayer;
+        }
+
+        function endGame(result) {
+            gameActive = false;
+            stats.gamesPlayed++;
+
+            if (result === 'X') {
+                messageDisplay.textContent = '🎉 Player X Wins!';
+                stats.xWins++;
+            } else if (result === 'O') {
+                messageDisplay.textContent = '🎉 Player O Wins!';
+                stats.oWins++;
+            } else if (result === 'draw') {
+                messageDisplay.textContent = "It's a Draw!";
+                stats.draws++;
+            }
+
+            updateStats();
+            cells.forEach(cell => cell.disabled = true);
+        }
+
+        function updateStats() {
+            gamesPlayedDisplay.textContent = stats.gamesPlayed;
+            xWinsDisplay.textContent = stats.xWins;
+            oWinsDisplay.textContent = stats.oWins;
+            drawsDisplay.textContent = stats.draws;
+        }
+
+        function handleCellClick(e) {
+            const index = parseInt(e.target.dataset.index);
+
+            if (gameBoard[index] !== '' || !gameActive) {
+                return;
+            }
+
+            gameBoard[index] = currentPlayer;
+            updateDisplay();
+
+            const winner = checkWinner();
+            if (winner) {
+                endGame(winner);
+                return;
+            }
+
+            if (checkDraw()) {
+                endGame('draw');
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            updateDisplay();
+        }
+
+        function resetGame() {
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+            messageDisplay.textContent = '';
+            updateDisplay();
+            cells.forEach(cell => cell.disabled = false);
+        }
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        resetBtn.addEventListener('click', resetGame);
+
+        updateDisplay();
+    </script>
+</body>
+</html>
